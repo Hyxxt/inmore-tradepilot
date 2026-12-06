@@ -1,0 +1,50 @@
+name: Keep demo awake
+
+# Render 免费层 15 分钟无请求即挂起。这里每 10 分钟访问一次 /api/health，
+# 让实例一直处于活跃状态，HR 打开时不会遇到 30-60 秒冷启动。
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Resolve target
+        id: target
+        env:
+          TARGET: ${{ vars.TRADEPILOT_URL }}
+        run: |
+          if [ -z "$TARGET" ]; then
+            echo "::notice::仓库变量 TRADEPILOT_URL 未配置，本次跳过保活"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "url=${TARGET%/}/api/health" >> "$GITHUB_OUTPUT"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ping health endpoint
+        if: steps.target.outputs.skip == 'false'
+        run: |
+          URL="${{ steps.target.outputs.url }}"
+          echo "保活目标：$URL"
+          for i in 1 2 3; do
+            code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 70 "$URL" || echo 000)
+            echo "第 $i 次 -> HTTP $code | $(head -c 120 /tmp/body 2>/dev/null | tr -d '\r\n')"
+            if [ "$code" = "200" ]; then
+              echo "实例在线"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::warning::三次探测均未拿到 200，实例可能正在冷启动、部署失败或已下线"
+          exit 1
