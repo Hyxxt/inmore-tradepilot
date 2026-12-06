@@ -37,7 +37,9 @@ function buildProducts() {
 }
 
 // 与前端 daily.js 的 buildDemoLeads 保持同一套文案与节奏，保证演示观感一致。
-function buildLeads(owner, products) {
+// owners[0] 必须存在（管理员）；owners[1] 为可选销售，存在时每 3 条询盘分 1 条给销售，
+// 否则用 sales 账号登录会看到空工作台，演示时看不出「数据按角色隔离」这件事。
+function buildLeads(owners, products) {
   const now = Date.now();
   const quantities = [20, 10, 6, 8, 5, 12, 24, 4, 15, 30, 7, 18, 9, 3, 40, 11, 2, 25];
   const followOffsets = [-3, 0, 0, 2, 5, null, 1, -1, 7, null, 3, 0, null, 4, -2, 10, 1, null];
@@ -89,6 +91,7 @@ function buildLeads(owner, products) {
     }
     items.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
     const followOffset = followOffsets[i];
+    const owner = owners[i % 3 === 0 && owners[1] ? 1 : 0];
     return {
       id: 'L-demo-' + i + '-' + now,
       name, company, country, port, email, phone,
@@ -122,12 +125,13 @@ function seed(storage, auth, options = {}) {
     done.users.push(admin.username);
   }
   const admin = auth.byUsername('admin') || auth.users[0];
+  const sales = auth.byUsername('sales');
   const current = storage.load();
   if (!current.state || !Array.isArray(current.state.leads) || current.state.leads.length === 0) {
     const products = buildProducts();
     const state = {
       products,
-      leads: buildLeads(admin, products),
+      leads: buildLeads(sales ? [admin, sales] : [admin], products),
       quotes: [],
       contracts: [],
       approvals: [],
