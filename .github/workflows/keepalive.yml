@@ -1,10 +1,16 @@
 name: Keep demo awake
 
-# Render 免费层 15 分钟无请求即挂起。这里每 10 分钟访问一次 /api/health，
-# 让实例一直处于活跃状态，HR 打开时不会遇到 30-60 秒冷启动。
+# Render 免费层 15 分钟无请求即挂起，HR 打开要等 30-60 秒冷启动。
+# 这里在「北京时间 08:00-21:55」每 5 分钟访问一次 /api/health，保持实例活跃。
+#
+# 为什么只保活白天：Render 免费额度是「实例运行小时」750 小时/月，且休眠不计费。
+# 全天保活 ≈ 730 小时，会把额度吃满，导致同账号其它项目被访问时无可用额度。
+# 只保活 14 小时 ≈ 420 小时/月，留 330 小时给其它项目，白天照样秒开。
+# 想改成全天：把 cron 改成 '*/5 * * * *'。
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    # UTC 0:00-13:55 = 北京时间 08:00-21:55
+    - cron: '*/5 0-13 * * *'
   workflow_dispatch:
 
 permissions:
@@ -25,7 +31,7 @@ jobs:
           TARGET: ${{ vars.TRADEPILOT_URL }}
         run: |
           if [ -z "$TARGET" ]; then
-            echo "::notice::仓库变量 TRADEPILOT_URL 未配置，本次跳过保活"
+            echo "::notice::仓库变量 TRADEPILOT_URL 未配置，本次跳过"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "url=${TARGET%/}/api/health" >> "$GITHUB_OUTPUT"
@@ -37,14 +43,18 @@ jobs:
         run: |
           URL="${{ steps.target.outputs.url }}"
           echo "保活目标：$URL"
+          echo "触发时间：$(date -u '+%Y-%m-%d %H:%M UTC') / 北京时间 $(TZ=Asia/Shanghai date '+%H:%M')"
           for i in 1 2 3; do
+            start=$(date +%s)
             code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 70 "$URL" || echo 000)
-            echo "第 $i 次 -> HTTP $code | $(head -c 120 /tmp/body 2>/dev/null | tr -d '\r\n')"
+            cost=$(( $(date +%s) - start ))
+            body=$(head -c 160 /tmp/body 2>/dev/null | tr -d '\r\n')
+            echo "第 $i 次 -> HTTP $code | ${cost}s | $body"
             if [ "$code" = "200" ]; then
-              echo "实例在线"
+              echo "实例在线（${cost}s）"
               exit 0
             fi
-            sleep 20
+            sleep 15
           done
-          echo "::warning::三次探测均未拿到 200，实例可能正在冷启动、部署失败或已下线"
+          echo "::warning::三次探测都没拿到 200，实例可能正在冷启动、部署失败或域名不对"
           exit 1
