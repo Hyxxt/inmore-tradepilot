@@ -1,0 +1,20 @@
+# 贸智销 TradePilot —— Render 演示部署
+# 免费层文件系统是临时的，每次冷启动由 TRADEPILOT_DEMO 重新播种账号与演示数据。
+services:
+  - type: web
+    name: tradepilot-demo
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22.13.0"
+      - key: TRADEPILOT_DEMO
+        value: "1"
+      - key: TRADEPILOT_DATA
+        value: /tmp/tradepilot
+      - key: TRADEPILOT_DEMO_PASSWORD
+        sync: false

@@ -1,0 +1,17 @@
+{
+  "name": "inmore-tradepilot",
+  "version": "1.4.0",
+  "private": true,
+  "description": "贸智销 · 外贸销售工作台（多人权限版）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/storage.test.js && node test/hardening.test.js && node test/api.test.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^25.19.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

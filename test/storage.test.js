@@ -1,0 +1,35 @@
+'use strict';
+const assert=require('node:assert/strict');
+const os=require('node:os'),path=require('node:path'),fs=require('node:fs');
+const {Storage}=require('../storage');
+const {commit}=require('../ledger');
+const {Auth}=require('../auth');
+const {appendAudit,readAudit}=require('../audit');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tradepilot-storage-'));
+let store;
+try {
+  const state={products:[],leads:[],approvals:[],quotes:[],contracts:[]};
+  const previous={revision:17,serials:{},state};
+  fs.writeFileSync(path.join(dir,'workspace.json'),JSON.stringify(previous));
+  store=new Storage(dir);
+  assert.deepEqual(store.load(),previous);
+  const snapshots=path.join(dir,'snapshots');
+  fs.mkdirSync(snapshots);
+  for(let i=1;i<=105;i++)fs.writeFileSync(path.join(snapshots,'2025-01-01-r'+i+'.json'),'{}');
+  const expired=path.join(snapshots,'2000-01-01.json');
+  fs.writeFileSync(expired,'{}');fs.utimesSync(expired,new Date(2000,0,1),new Date(2000,0,1));
+  commit(previous,{state,operation:'restore'},dir,store);
+  assert.equal(fs.readdirSync(snapshots).length,100);assert.ok(!fs.existsSync(expired));
+  store.db.close();store=new Storage(dir);
+  assert.equal(store.load().revision,18);
+  const auth=new Auth(dir);
+  const user=auth.create({name:'test',username:'manager',password:'session-test-pass',role:'manager'});
+  const token=auth.createSession(user.id);
+  assert.ok(!fs.readFileSync(path.join(dir,'sessions.json'),'utf8').includes(token));
+  const reopened=new Auth(dir);
+  assert.equal(reopened.session(token).id,user.id);
+  reopened.destroy(token);assert.equal(new Auth(dir).session(token),null);
+  fs.writeFileSync(path.join(dir,'audit.jsonl'),JSON.stringify({action:'legacy'})+'\n');
+  appendAudit(dir,{action:'new'});assert.deepEqual(readAudit(dir).map(e=>e.action),['new','legacy']);
+  console.log('ok legacy migration, SQLite reopen, 100 snapshots / 30 days, encrypted session restart, rotated audit');
+}finally{store?.db.close();fs.rmSync(dir,{recursive:true,force:true});}

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>贸智销 · IN MORE AI 外贸销售工作台</title>
+  <meta name="description" content="本机外贸销售工作台：WhatsApp 询盘识别、价格库检索、自反思回复、报价、销售管线与合同生成。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="auth-screen" id="authScreen" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true"><span>IM</span></div>
+        <div><b>贸智销</b><small>IN MORE · 外贸销售工作台</small></div>
+      </div>
+      <h1 id="authTitle">登录工作台</h1>
+      <p class="auth-sub" id="authSub">使用公司分配的账号登录。</p>
+      <form id="authForm">
+        <label class="field"><span>用户名</span><input name="username" autocomplete="username" required maxlength="32" autocapitalize="off" spellcheck="false"></label>
+        <label class="field"><span>密码</span><input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+        <label class="field" id="authNameRow" hidden><span>姓名</span><input name="name" maxlength="64" placeholder="如 李伟"></label>
+        <p class="auth-error" id="authError" role="alert"></p>
+        <button class="btn btn-primary btn-block" id="authSubmit" type="submit">登录</button>
+      </form>
+      <p class="auth-foot">数据保存在本机工作区 · 所有操作按账号记录</p>
+    </div>
+  </div>
+
+  <div class="app" inert>
+    <aside class="rail">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span>IM</span></div>
+        <div class="brand-text">
+          <div class="brand-name">贸智销</div>
+          <div class="brand-sub">IN MORE · 佛山</div>
+        </div>
+        <button class="rail-toggle" id="railToggle" type="button" title="折叠侧栏" aria-label="折叠侧栏" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+      </div>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item" data-view="today" aria-label="今日跟进"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M7 15l3 3 6-6"/></svg><span>今日跟进</span></button><button class="nav-item is-active" data-view="inbox" aria-label="询盘收件箱">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M4 13 6 5h12l2 8v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>
+          <span>询盘收件箱</span>
+          <em class="nav-count" id="navInboxCount">0</em>
+        </button>
+        <button class="nav-item" data-view="pipeline" aria-label="销售管线">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg>
+          <span>销售管线</span>
+        </button>
+        <button class="nav-item" data-view="quote" aria-label="报价中心">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>
+          <span>报价中心</span>
+        </button>
+        <button class="nav-item" data-view="approvals" aria-label="调价审批">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l1 3h3v15H5V6h3z"/><path d="M9 13l2 2 4-5"/></svg>
+          <span>调价审批</span>
+          <em class="nav-count" id="navApprovalCount">0</em>
+        </button>
+        <button class="nav-item" data-view="products" aria-label="产品价格库">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="7" cy="7" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="17" r="1.4" fill="currentColor" stroke="none"/></svg>
+          <span>产品价格库</span>
+        </button>
+        <button class="nav-item" data-view="contract" aria-label="合同中心">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20c2.5-1 4-3 4-6 0-2 1.5-3.5 3.5-3.5S16 12 16 14c0 1.5-1 2.5-2.5 2.5"/><path d="M14 4l6 6-8.5 8.5L5 20l1.5-6.5z"/></svg>
+          <span>合同中心</span>
+        </button>
+        <button class="nav-item" data-view="social" aria-label="社媒内容">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6z"/><path d="M18 15c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3z"/></svg>
+          <span>社媒内容</span>
+        </button>
+      <button class="nav-item" data-view="settings" aria-label="设置与备份"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16 M4 12h16 M4 19h16 M8 2v6 M16 9v6 M9 16v6"/></svg><span>设置与备份</span></button></nav>
+
+      <div class="rail-foot">
+        <div class="rail-kpi">
+          <div class="rail-kpi-row"><span>待跟进</span><b id="railPending">0</b></div>
+          <div class="rail-kpi-row"><span>已报价</span><b id="railQuoted">0</b></div>
+          <div class="rail-kpi-row"><span>签约金额</span><b id="railWon">$0</b></div>
+        </div>
+        <div class="agent-status"><span class="pulse"></span>本机工作区</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="viewTitle">询盘收件箱</h1>
+          <p id="viewSub">Agent 自动识别意图、调用价格库，草稿待你确认后发送</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="user-chip" id="userChip" type="button" hidden><span id="userName"></span><small id="userRole"></small></button>
+          <button class="icon-btn" id="btnLogout" type="button" hidden title="退出登录" aria-label="退出登录">⎋</button>
+          <span class="engine-chip" id="syncStatus" role="status">正在读取工作区</span>
+          <button class="btn btn-primary" id="btnNewLead">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            新建询盘
+          </button>
+        </div>
+      </header>
+
+      <div class="views">
+        <section class="view" id="view-today"><div id="todayList" class="daily-page"></div></section><section class="view" id="view-settings"><div id="settingsPane" class="daily-page"></div></section><section class="view is-active" id="view-inbox" aria-label="询盘收件箱">
+          <div class="inbox-grid">
+            <aside class="lead-list">
+              <div class="list-head"><span>全部询盘</span><span class="mono" id="leadCount">0</span></div>
+              <div class="filters"><input aria-label="搜索询盘" id="leadSearch" type="search" placeholder="搜索客户、公司或消息"><select id="leadStage" aria-label="筛选阶段"><option value="">全部阶段</option></select></div>
+              <div class="lead-items" id="leadList"></div>
+            </aside>
+            <div class="convo" id="convo"></div>
+            <aside class="agent" id="agentPanel" aria-live="polite"></aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-pipeline" aria-label="销售管线">
+          <div class="pipeline" id="pipeline"></div>
+        </section>
+
+        <section class="view" id="view-approvals" aria-label="调价审批">
+          <div id="approvalsPane" class="daily-page"></div>
+        </section>
+
+        <section class="view" id="view-quote" aria-label="报价中心">
+          <div class="split-grid">
+            <form class="panel form-panel" id="quoteForm">
+              <div class="panel-head">
+                <h2>生成报价单</h2>
+                <p>从价格库取值，自动计算运费与保险</p>
+              </div>
+              <label class="field"><span>客户</span><select id="qLead"></select></label>
+              <label class="field"><span>首行车型</span><select id="qProduct"></select></label>
+              <label class="field"><span>价格审批（可选）</span><select id="qApproval"><option value="">使用价目表价格</option></select></label>
+              <div class="field-row">
+                <label class="field"><span>数量</span><input id="qQty" type="number" min="1" max="999" value="3"></label>
+                <label class="field"><span>成交方式</span><select id="qIncoterm"><option>FOB</option><option selected>CIF</option><option>CFR</option></select></label>
+              </div>
+              <div class="field-row">
+                <label class="field"><span>目的港</span><input id="qPort" placeholder="如 Jebel Ali"></label>
+                <label class="field"><span>有效期（天）</span><select id="qValid"><option>7</option><option>15</option><option>30</option></select></label>
+              </div>
+              <label class="field"><span>运输方式</span><select id="qMode"><option>40HQ</option><option>Ro-Ro</option><option>笼车陆运</option></select></label><label class="field"><span>装载说明</span><input id="qLoading" maxlength="512"></label><div id="extraLines"></div><button id="addLine" type="button" class="btn btn-ghost">添加车型</button><label class="field"><span>已核实运输费用（USD）</span><input id="qFreight" type="number" min="0" step="1" placeholder="CFR / CIF 正式报价必填"></label><button class="btn btn-primary btn-block" type="submit">生成报价单</button>
+              <p class="form-note">首次使用请核实车型与价格 · 海运费为估算值，最终以船司报价为准</p>
+            <label class="field history"><span>客户历史单据</span><select id="quoteHistory"><option>暂无单据</option></select></label>
+            </form>
+            <div class="doc-wrap" id="quotePreview"></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-products" aria-label="产品价格库">
+          <div class="panel table-panel">
+            <div class="panel-head row">
+              <div>
+                <h2>产品价格库</h2>
+                <p>初始车型和价格为示例，请按公司有效价目表核实后使用</p>
+              </div>
+              <div class="panel-actions">
+                <button class="btn btn-ghost" id="btnResetProducts" type="button">恢复默认</button>
+                <button class="btn btn-ghost" id="addProduct" type="button">新增车型</button><button class="btn btn-ghost" id="exportProducts" type="button">导出价格库</button><button class="btn btn-primary" id="btnSaveProducts" type="button">保存价格库</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="prices" id="productTable"></table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-contract" aria-label="合同中心">
+          <div class="split-grid">
+            <form class="panel form-panel" id="contractForm">
+              <div class="panel-head">
+                <h2>生成销售合同</h2>
+                <p>从报价单自动带入金额与条款</p>
+              </div>
+              <label class="field"><span>成交客户</span><select id="cLead"></select></label>
+              <label class="field"><span>来源报价（已登记发送）</span><select id="cQuote"></select></label><label class="field"><span>买方公司抬头</span><input id="cBuyer" readonly placeholder="Buyer legal name"></label>
+              <div class="field-row">
+                <label class="field"><span>目的港</span><input id="cPort" readonly placeholder="如 Jebel Ali"></label>
+                <label class="field"><span>付款条款</span><input id="cPay" readonly></label>
+              </div>
+              <button class="btn btn-primary btn-block" type="submit">保存待签合同</button>
+              <p class="form-note">合同编号自动生成 · 支持打印 / 导出 PDF</p>
+            <label class="field history"><span>客户历史单据</span><select id="contractHistory"><option>暂无单据</option></select></label>
+            </form>
+            <div class="doc-wrap" id="contractPreview"></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-social" aria-label="社媒内容">
+          <div class="split-grid social-grid">
+            <form class="panel form-panel" id="socialForm">
+              <div class="panel-head">
+                <h2>社媒内容生成</h2>
+                <p>基于车型卖点，一稿适配多平台</p>
+              </div>
+              <label class="field"><span>车型</span><select id="sProduct"></select></label>
+              <div class="field">
+                <span class="field-label">平台</span>
+                <div class="seg" id="sPlatform" role="group" aria-label="平台">
+                  <button type="button" data-val="instagram" class="is-on">Instagram</button>
+                  <button type="button" data-val="linkedin">LinkedIn</button>
+                  <button type="button" data-val="tiktok">TikTok</button>
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-label">语气</span>
+                <div class="seg" id="sTone" role="group" aria-label="语气">
+                  <button type="button" data-val="pro" class="is-on">专业</button>
+                  <button type="button" data-val="hype">热情</button>
+                  <button type="button" data-val="dealer">渠道</button>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-block" type="submit">生成文案</button>
+              <p class="form-note">文案基于价格库车型数据生成，发布前请人工复核</p>
+            </form>
+            <div class="social-out" id="socialOut"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="collab-banner" id="collabBanner" hidden>
+    <span>其他同事更新了工作区</span>
+    <button class="btn btn-primary btn-sm" id="btnReloadWorkspace" type="button">刷新</button>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-head">
+        <h2 id="modalTitle">新建询盘</h2>
+        <button class="icon-btn" id="modalClose" type="button" aria-label="关闭">✕</button>
+      </header>
+      <form id="newLeadForm">
+        <div class="field-row">
+          <label class="field"><span>客户姓名</span><input name="name" required placeholder="如 Ahmed Al-Farsi"></label>
+          <label class="field"><span>公司</span><input name="company" placeholder="如 Al-Farsi Motors"></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span>国家 / 城市</span><input name="country" required placeholder="如 UAE / Dubai"></label>
+          <label class="field"><span>目的港</span><input name="port" placeholder="如 Jebel Ali"></label>
+        </div>
+        <label class="field"><span>询盘内容</span><textarea name="text" required rows="4" placeholder="粘贴客户 WhatsApp 原文…"></textarea></label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="modalCancel">取消</button>
+          <button type="submit" class="btn btn-primary">创建并运行 Agent</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="daily.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

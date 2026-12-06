@@ -1,0 +1,17 @@
+node_modules/
+npm-debug.log*
+*.log
+.env
+.env.local
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+sessions.key
+sessions.json
+auth.json
+workspace.json
+workspace.json.previous
+snapshots/
+legacy-archive/
+files/
