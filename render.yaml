@@ -10,11 +10,12 @@ services:
     startCommand: node server.js
     healthCheckPath: /api/health
     envVars:
+      # 实测 22.23.4 起 node:sqlite 无需 --experimental-sqlite 标志
       - key: NODE_VERSION
-        value: "22.13.0"
+        value: "22.23.4"
       - key: TRADEPILOT_DEMO
         value: "1"
       - key: TRADEPILOT_DATA
         value: /tmp/tradepilot
       - key: TRADEPILOT_DEMO_PASSWORD
-        sync: false
+        value: "Demo1234!"
